@@ -1,0 +1,18 @@
+# Environment variables and API keys
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Generated email drafts
+draft_email.txt
+
+# VS Code settings
+.vscode/
