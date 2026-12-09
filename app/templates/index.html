@@ -1,0 +1,1031 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Agent Assistant</title>
+
+    <style>
+
+        /* Theme configuration */
+
+        :root {
+            --background: #ffffff;
+            --sidebar: #f7f7f8;
+            --surface: #f0f0f0;
+            --input: #ffffff;
+            --text: #202020;
+            --muted: #777777;
+            --border: #dddddd;
+            --button: #202020;
+            --button-text: #ffffff;
+            --error: #dc2626;
+        }
+
+        body.dark {
+            --background: #212121;
+            --sidebar: #171717;
+            --surface: #303030;
+            --input: #303030;
+            --text: #ececec;
+            --muted: #a0a0a0;
+            --border: #404040;
+            --button: #ffffff;
+            --button-text: #171717;
+            --error: #fca5a5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            transition: background 0.2s;
+        }
+
+        button, textarea, select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .app {
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+
+        .sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            background: var(--sidebar);
+            padding: 18px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sidebar.hidden {
+            display: none;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            padding: 12px;
+        }
+
+        .new-chat {
+            padding: 12px;
+            text-align: left;
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .section-title {
+            font-size: 12px;
+            color: var(--muted);
+            padding: 10px;
+        }
+
+        .agent-button {
+            padding: 13px;
+            border: none;
+            text-align: left;
+            color: var(--text);
+            background: transparent;
+            border-radius: 9px;
+        }
+
+        .agent-button:hover,
+        .agent-button.active {
+            background: var(--surface);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 14px;
+            border-top: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        /* Main container */
+
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .header {
+            height: 65px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 0 22px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .icon-button {
+            background: transparent;
+            color: var(--text);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 20px;
+        }
+
+        .icon-button:hover {
+            background: var(--surface);
+        }
+
+        .agent-title {
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .theme-button {
+            margin-left: auto;
+        }
+
+        /* Chat area */
+
+        #chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px 20px;
+        }
+
+        .chat-content {
+            width: 100%;
+            max-width: 780px;
+            margin: auto;
+        }
+
+        /* Welcome screen */
+
+        .welcome {
+            min-height: 55vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .welcome h1 {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .suggestion {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px 16px;
+            border-radius: 15px;
+        }
+
+        .suggestion:hover {
+            background: var(--surface);
+        }
+
+        /* Chat messages */
+
+        .message-row {
+            display: flex;
+            gap: 12px;
+            margin: 24px 0;
+            align-items: flex-start;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .message {
+            max-width: 90%;
+            font-size: 16px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .user .message {
+            background: var(--surface);
+            border-radius: 22px;
+            padding: 12px 20px;
+            max-width: 80%;
+        }
+
+        .assistant .message {
+            padding: 4px 0;
+        }
+
+        .avatar {
+            background: var(--surface);
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .message-content {
+            min-width: 0;
+        }
+
+        .copy-button {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 8px 0;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .copy-button:hover {
+            color: var(--text);
+        }
+
+        .error .message {
+            color: var(--error);
+        }
+
+        /* Loading animation */
+
+        .loading {
+            display: flex;
+            gap: 5px;
+            padding: 12px 0;
+        }
+
+        .loading span {
+            width: 7px;
+            height: 7px;
+            background: var(--muted);
+            border-radius: 50%;
+            animation: bounce 1s infinite alternate;
+        }
+
+        .loading span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            from {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(-5px);
+            }
+        }
+
+        /* Input area */
+
+        .composer-container {
+            padding: 10px 20px 15px;
+            background: var(--background);
+        }
+
+        .composer-wrapper {
+            max-width: 780px;
+            margin: auto;
+        }
+
+        .composer {
+            border: 1px solid var(--border);
+            border-radius: 25px;
+            background: var(--input);
+            padding: 14px 16px;
+        }
+
+        textarea {
+            width: 100%;
+            max-height: 160px;
+            min-height: 45px;
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            color: var(--text);
+            font-size: 16px;
+        }
+
+        textarea::placeholder {
+            color: var(--muted);
+        }
+
+        .composer-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .selected-agent {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .send-button {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: var(--button);
+            color: var(--button-text);
+            font-size: 24px;
+        }
+
+        #status {
+            font-size: 13px;
+            color: var(--error);
+            margin: 7px 0;
+        }
+
+        .disclaimer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+            margin: 12px 0 0;
+        }
+
+        /* Mobile responsiveness */
+
+        @media (max-width: 768px) {
+
+            .sidebar {
+                position: fixed;
+                z-index: 10;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 245px;
+                box-shadow: 4px 0 20px #0003;
+            }
+
+            .header {
+                padding: 0 10px;
+            }
+
+            .welcome h1 {
+                font-size: 24px;
+            }
+
+            #chat-box {
+                padding: 15px;
+            }
+
+            .composer-container {
+                padding: 8px 12px;
+            }
+        }
+
+    </style>
+</head>
+
+<body class="dark">
+
+<div class="app">
+
+    <!-- Sidebar -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="logo">
+            ✦ Agent AI
+        </div>
+
+        <button class="new-chat"
+                id="new-chat"
+                onclick="newChat()">
+            ＋ New Chat
+        </button>
+
+        <div class="section-title">
+            AVAILABLE AGENTS
+        </div>
+
+        <button class="agent-button active"
+                data-agent="calculator"
+                onclick="selectAgent('calculator')">
+            Calculator Agent
+        </button>
+
+        <button class="agent-button"
+                data-agent="email"
+                onclick="selectAgent('email')">
+            Email Draft Agent
+        </button>
+
+        <div class="sidebar-footer">
+            AI Agent Workspace
+        </div>
+
+    </aside>
+
+
+    <!-- Main chat interface -->
+
+    <main class="main">
+
+        <header class="header">
+
+            <button class="icon-button"
+                    onclick="toggleSidebar()"
+                    aria-label="Toggle sidebar">
+                ☰
+            </button>
+
+            <span class="agent-title" id="agent-title">
+                Calculator Agent
+            </span>
+
+            <button class="icon-button theme-button"
+                    onclick="toggleTheme()"
+                    aria-label="Toggle theme">
+                ☀
+            </button>
+
+        </header>
+
+
+        <!-- Conversation area -->
+
+        <section id="chat-box" aria-label="Conversation">
+
+            <div class="chat-content" id="chat-content">
+
+                <div class="welcome" id="welcome">
+
+                    <h1>How can I help you?</h1>
+
+                    <p id="welcome-description">
+                        Ask me any supported mathematical question.
+                    </p>
+
+                    <div class="suggestions" id="suggestions">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Message input -->
+
+        <div class="composer-container">
+
+            <div class="composer-wrapper">
+
+                <p id="status" role="alert"></p>
+
+                <div class="composer">
+
+                    <textarea
+                        id="question"
+                        rows="1"
+                        maxlength="2000"
+                        aria-label="Your message"
+                        placeholder="Message your agent..."
+                    ></textarea>
+
+                    <div class="composer-bottom">
+
+                        <span class="selected-agent"
+                              id="selected-agent">
+                            Calculator Agent
+                        </span>
+
+                        <button class="send-button"
+                                id="send-button"
+                                onclick="sendMessage()"
+                                aria-label="Send message">
+                            ↑
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <p class="disclaimer">
+                    AI agents can make mistakes.
+                    Verify important information.
+                </p>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<script>
+
+    // Application state
+
+    let currentAgent = "calculator";
+
+    let conversationId = crypto.randomUUID();
+
+    let isLoading = false;
+
+
+    // HTML elements
+
+    const chatBox = document.getElementById("chat-box");
+
+    const chatContent = document.getElementById("chat-content");
+
+    const questionInput = document.getElementById("question");
+
+    const sendButton = document.getElementById("send-button");
+
+    const statusText = document.getElementById("status");
+
+
+    // Agent information
+
+    const agents = {
+
+        calculator: {
+            title: "Calculator Agent",
+            description: "Ask me any supported mathematical question.",
+            suggestions: [
+                "Calculate 250 * 12",
+                "Divide 1500 by 25",
+                "Add 1200 and 3500"
+            ]
+        },
+
+        email: {
+            title: "Email Draft Agent",
+            description: "Draft professional emails in seconds.",
+            suggestions: [
+                "Draft a sick leave email",
+                "Write a project status email",
+                "Draft a meeting request"
+            ]
+        }
+    };
+
+
+    // Select an agent
+
+    function selectAgent(agent) {
+
+        if (isLoading) return;
+
+        currentAgent = agent;
+
+        document.querySelectorAll(".agent-button")
+            .forEach(button => {
+
+                button.classList.toggle(
+                    "active",
+                    button.dataset.agent === agent
+                );
+
+            });
+
+        document.getElementById("agent-title").textContent =
+            agents[agent].title;
+
+        document.getElementById("selected-agent").textContent =
+            agents[agent].title;
+
+        newChat();
+
+        if (window.innerWidth <= 768) {
+            document.getElementById("sidebar")
+                .classList.add("hidden");
+        }
+    }
+
+
+    // Start a new conversation
+
+    function newChat() {
+
+        if (isLoading) return;
+
+        conversationId = crypto.randomUUID();
+
+        chatContent.replaceChildren();
+
+        questionInput.value = "";
+
+        questionInput.style.height = "auto";
+
+        statusText.textContent = "";
+
+        showWelcome();
+    }
+
+
+    // Display welcome screen
+
+    function showWelcome() {
+
+        const welcome = document.createElement("div");
+
+        welcome.className = "welcome";
+
+        welcome.id = "welcome";
+
+        const heading = document.createElement("h1");
+
+        heading.textContent = "How can I help you?";
+
+        const description = document.createElement("p");
+
+        description.textContent =
+            agents[currentAgent].description;
+
+        const suggestions = document.createElement("div");
+
+        suggestions.className = "suggestions";
+
+        agents[currentAgent].suggestions.forEach(text => {
+
+            const button = document.createElement("button");
+
+            button.className = "suggestion";
+
+            button.textContent = text;
+
+            button.onclick = () => {
+
+                questionInput.value = text;
+
+                sendMessage();
+            };
+
+            suggestions.appendChild(button);
+
+        });
+
+        welcome.appendChild(heading);
+
+        welcome.appendChild(description);
+
+        welcome.appendChild(suggestions);
+
+        chatContent.appendChild(welcome);
+    }
+
+
+    // Display chat messages
+
+    function addMessage(message, role) {
+
+        document.getElementById("welcome")?.remove();
+
+        const row = document.createElement("div");
+
+        row.className = "message-row " + role;
+
+        if (role !== "user") {
+
+            const avatar = document.createElement("div");
+
+            avatar.className = "avatar";
+
+            avatar.textContent = "✦";
+
+            row.appendChild(avatar);
+        }
+
+        const content = document.createElement("div");
+
+        content.className = "message-content message";
+
+        // textContent prevents HTML injection
+
+        content.textContent = message;
+
+        row.appendChild(content);
+
+
+        // Copy button for agent responses
+
+        if (role === "assistant") {
+
+            const copyButton = document.createElement("button");
+
+            copyButton.className = "copy-button";
+
+            copyButton.textContent = "Copy response";
+
+            copyButton.onclick = async () => {
+
+                try {
+
+                    await navigator.clipboard.writeText(message);
+
+                    copyButton.textContent = "Copied!";
+
+                    setTimeout(() => {
+
+                        copyButton.textContent = "Copy response";
+
+                    }, 1500);
+
+                } catch {
+
+                    copyButton.textContent = "Unable to copy";
+
+                }
+            };
+
+            const buttonContainer = document.createElement("div");
+
+            buttonContainer.appendChild(copyButton);
+
+            content.appendChild(buttonContainer);
+        }
+
+        chatContent.appendChild(row);
+
+        scrollToBottom();
+    }
+
+
+    // Loading animation
+
+    function showLoading() {
+
+        const loading = document.createElement("div");
+
+        loading.id = "loading-message";
+
+        loading.className = "message-row assistant";
+
+        loading.innerHTML = `
+            <div class="avatar">✦</div>
+            <div class="loading">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        `;
+
+        chatContent.appendChild(loading);
+
+        scrollToBottom();
+    }
+
+
+    function removeLoading() {
+
+        document.getElementById("loading-message")?.remove();
+    }
+
+
+    // Send question to FastAPI
+
+    async function sendMessage() {
+
+        if (isLoading) return;
+
+        const question = questionInput.value.trim();
+
+        if (!question) {
+
+            statusText.textContent =
+                "Please enter a question.";
+
+            return;
+        }
+
+        statusText.textContent = "";
+
+        addMessage(question, "user");
+
+        questionInput.value = "";
+
+        questionInput.style.height = "auto";
+
+        isLoading = true;
+
+        sendButton.disabled = true;
+
+        document.getElementById("new-chat").disabled = true;
+
+        document.querySelectorAll(".agent-button")
+            .forEach(button => button.disabled = true);
+
+        showLoading();
+
+
+        try {
+
+            const response = await fetch(
+                `/api/agents/${currentAgent}`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        question: question,
+
+                        conversation_id: conversationId
+
+                    })
+                }
+            );
+
+
+            // Read backend response
+
+            const data = await response.json()
+                .catch(() => ({}));
+
+
+            // Handle backend errors
+
+            if (!response.ok) {
+
+                let errorMessage =
+                    data.detail ||
+                    `Request failed: HTTP ${response.status}`;
+
+                if (Array.isArray(errorMessage)) {
+
+                    errorMessage = errorMessage
+                        .map(error => error.msg)
+                        .join(", ");
+                }
+
+                throw new Error(errorMessage);
+            }
+
+
+            if (typeof data.answer !== "string") {
+
+                throw new Error("Invalid agent response.");
+            }
+
+
+            removeLoading();
+
+            addMessage(data.answer, "assistant");
+
+
+        } catch (error) {
+
+            removeLoading();
+
+            console.error("Agent API Error:", error);
+
+            addMessage(
+                error.message || "Unable to process request.",
+                "error"
+            );
+
+
+        } finally {
+
+            isLoading = false;
+
+            sendButton.disabled = false;
+
+            document.getElementById("new-chat").disabled = false;
+
+            document.querySelectorAll(".agent-button")
+                .forEach(button => button.disabled = false);
+
+            questionInput.focus();
+
+            scrollToBottom();
+        }
+    }
+
+
+    // Scroll to latest message
+
+    function scrollToBottom() {
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+
+    // Toggle sidebar
+
+    function toggleSidebar() {
+
+        document.getElementById("sidebar")
+            .classList.toggle("hidden");
+    }
+
+
+    // Toggle light and dark mode
+
+    function toggleTheme() {
+
+        document.body.classList.toggle("dark");
+
+        const theme = document.body.classList.contains("dark")
+            ? "dark"
+            : "light";
+
+        localStorage.setItem("theme", theme);
+    }
+
+
+    // Enter to send, Shift + Enter for new line
+
+    questionInput.addEventListener("keydown", event => {
+
+        if (event.key === "Enter" && !event.shiftKey) {
+
+            event.preventDefault();
+
+            sendMessage();
+        }
+    });
+
+
+    // Automatically resize textarea
+
+    questionInput.addEventListener("input", () => {
+
+        questionInput.style.height = "auto";
+
+        questionInput.style.height =
+            Math.min(questionInput.scrollHeight, 160) + "px";
+
+        statusText.textContent = "";
+    });
+
+
+    // Initial application setup
+
+    const savedTheme = localStorage.getItem("theme");
+
+    if (savedTheme === "light") {
+
+        document.body.classList.remove("dark");
+    }
+
+    if (window.innerWidth <= 768) {
+
+        document.getElementById("sidebar")
+            .classList.add("hidden");
+    }
+
+    newChat();
+
+</script>
+
+</body>
+</html>

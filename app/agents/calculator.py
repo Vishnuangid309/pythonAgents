@@ -1,8 +1,11 @@
 from langchain.agents import create_agent
 from langchain_core.tools import tool
-from llm import get_llm
+from app.config import settings
+from app.agents.base import ask as base_ask
+from app.llm import get_llm
+from langgraph.checkpoint.memory import InMemorySaver
 
-MODEL = "openrouter/free"
+MODEL = settings.calculator_model
 
 
 @tool
@@ -44,34 +47,10 @@ agent = create_agent(
     4. If a question is outside your scope, respond exactly:
        I can't help with that.
     5. If a tool fails, return a clear error message.
-    """
+    """,
+    checkpointer=InMemorySaver()
 )
 
-def ask(question):
-
-    response = agent.invoke({
-        "messages": [
-            {"role": "user", "content": question}
-        ]
-    })
-
-    for message in response["messages"]:
-        if message.type == "tool":
-            print("Used Tool:", message.name, "-", message.content)
-
-    return response["messages"][-1].content
-
-
-if __name__ == "__main__":
-
-    print("Welcome to the Calculator Agent!")
-
-    while True:
-        question = input("\nEnter your question (or type 'exit' to quit): ")
-
-        if question.lower().strip() == "exit":
-            print("Calculator Agent Closed!")
-            break
-
-        answer = ask(question)
-        print("Answer:", answer)
+def ask(question: str, conversation_id: str) -> str:
+    return base_ask(agent, question, conversation_id)
+    
